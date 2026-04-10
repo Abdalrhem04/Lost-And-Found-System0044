@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="nav_staff_reports">Staff Reports</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global.css') }}">
+    <style>
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+            .sidebar ul {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+                margin: 0;
+                padding: 0 0 20px 0;
+            }
+
+        .bottom-menu {
+            margin-top: auto;
+        }
+
+        .sidebar ul li a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            margin: 2px 10px;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+            .sidebar ul li a.active {
+                background: var(--secondary);
+                color: var(--primary);
+                font-weight: bold;
+                border-radius: 10px;
+            }
+
+        .table-container {
+            background: var(--card-bg, #ffffff);
+            color: var(--text-color, #333333);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            margin-top: 20px;
+            overflow-x: auto;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+            text-align: right;
+        }
+
+        body[data-lang="en"] .admin-table {
+            text-align: left;
+        }
+
+        .admin-table th {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .admin-table td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color, #f0f0f0);
+            vertical-align: middle;
+            font-size: 14px;
+            color: var(--text-color, #333333);
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+            display: inline-block;
+        }
+
+        .status-update-select {
+            padding: 8px;
+            border: 1px solid var(--border-color, #ddd);
+            border-radius: 8px;
+            background-color: var(--bg-color, #f9f9f9);
+            color: var(--text-color, #333);
+            font-size: 13px;
+            width: 100%;
+            margin-bottom: 8px;
+            font-family: inherit;
+        }
+
+        .btn-save-update {
+            background-color: var(--success);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            font-family: inherit;
+        }
+
+            .btn-save-update:hover {
+                background-color: #219653;
+                transform: scale(1.02);
+            }
+
+        .logo-img {
+            max-height: 50px;
+            width: auto;
+        }
+
+        .search-box {
+            position: relative;
+            max-width: 300px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+            .search-box input {
+                width: 100%;
+                padding: 10px 35px 10px 15px;
+                border: 1px solid #ccc;
+                border-radius: 8px;
+                font-family: inherit;
+                font-size: 14px;
+                outline: none;
+            }
+
+            .search-box i {
+                position: absolute;
+                right: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #7f8c8d;
+            }
+
+        body[data-lang="en"] .search-box input {
+            padding: 10px 15px 10px 35px;
+        }
+
+        body[data-lang="en"] .search-box i {
+            right: auto;
+            left: 12px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #7f8c8d;
+            border-radius: 8px;
+            transition: 0.3s;
+            font-family: inherit;
+        }
+
+            .tab-btn.active {
+                background: var(--primary);
+                color: white;
+            }
+
+        .tab-content {
+            display: none;
+        }
+
+            .tab-content.active {
+                display: block;
+            }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 99999;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-box {
+            background: white;
+            width: 90%;
+            max-width: 550px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-align: right;
+        }
+
+        body[data-lang="en"] .modal-box {
+            text-align: left;
+        }
+
+        .modal-box label {
+            font-weight: bold;
+            color: var(--primary);
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .modal-box input[type="text"], .modal-box select, .modal-box textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-family: inherit;
+            font-size: 14px;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+        }
+
+        .modal-box textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        .btn-cancel {
+            background-color: var(--dark);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        .dyn-status-text {
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        body.dark-mode .table-container {
+            background-color: #1A2235;
+            border: 1px solid #2C3E50;
+        }
+
+        body.dark-mode .admin-table td {
+            color: #FFFFFF !important;
+            border-bottom-color: #2C3E50;
+        }
+
+        body.dark-mode .admin-table th {
+            color: #FFFFFF !important;
+        }
+
+        body.dark-mode .admin-table tr:hover td {
+            background-color: #232d42;
+        }
+
+        body.dark-mode .search-box input {
+            background: #121620;
+            color: #FFFFFF;
+            border-color: #34495e;
+        }
+
+        body.dark-mode .tabs {
+            border-bottom-color: #2C3E50;
+        }
+
+        body.dark-mode .tab-btn {
+            color: #FFFFFF;
+        }
+
+            body.dark-mode .tab-btn.active {
+                background: var(--secondary);
+                color: var(--primary);
+            }
+
+        body.dark-mode .modal-box {
+            background-color: #1A2235;
+            color: #FFFFFF;
+            border: 1px solid #2C3E50;
+        }
+
+            body.dark-mode .modal-box label {
+                color: var(--secondary);
+            }
+
+            body.dark-mode .modal-box input[type="text"], body.dark-mode .modal-box textarea, body.dark-mode .modal-box select {
+                background: #121620;
+                color: #FFFFFF;
+                border-color: #34495e;
+            }
+
+        body.dark-mode .admin-header {
+            background: #1A2235 !important;
+            border-color: #2C3E50 !important;
+            color: #FFFFFF !important;
+        }
+
+            body.dark-mode .admin-header h2, body.dark-mode .admin-header p {
+                color: #FFFFFF !important;
+            }
+
+        body.dark-mode select.status-update-select {
+            background: #121620;
+            color: #FFFFFF;
+            border-color: #34495e;
+        }
+
+        body.dark-mode h4 {
+            color: #FFFFFF !important;
+        }
+
+        body.dark-mode .dyn-status-text {
+            color: #64b5f6 !important;
+        }
+    </style>
+</head>
+<body data-lang="ar">
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" onerror="this.onerror=null; this.src='https://i.postimg.cc/MTQwFp6T/Whats-App-Image-2026-03-06-at-1-02-33-AM.jpg';" alt="Logo" class="logo-img">
+            <h2><span class="auto-trans" data-ar="بوابة الموظف">بوابة الموظف</span><br><span style="font-size: 13px; color: white; font-weight:500;">{{ session['staff_id'] }}</span></h2>
+        </div>
+        <ul>
+            <li><a href="{{ url_for('staff_dashboard') }}"><i class="fa-solid fa-map-location-dot"></i> <span class="auto-trans" data-ar="الخريطة والإنذارات">الخريطة والإنذارات</span></a></li>
+            <li><a href="{{ url_for('staff_reports') }}" class="active"><i class="fa-solid fa-list-check"></i> <span class="auto-trans" data-ar="سجل العمليات">سجل العمليات</span></a></li>
+
+            <div class="bottom-menu">
+                <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
+            <li><a href="#" class="theme-toggle"><i class="fa-solid fa-moon"></i> <span class="auto-trans" data-ar="الوضع الليلي">الوضع الليلي</span></a></li>
+            <li><a href="#" class="lang-toggle"><i class="fa-solid fa-globe"></i> English</a></li>
+            <li><a href="{{ url_for('logout') }}" style="color: #ff7675;"><i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="auto-trans" data-ar="تسجيل خروج">تسجيل خروج</span></a></li>
+    </div>
+    </ul>
+    </div>
+
+    <div class="main-content">
+        <header class="admin-header" style="border-right: 5px solid var(--success); padding-right: 20px; background: var(--card-bg, #fff); color: var(--text-color, #333); border-radius: 15px; padding: 25px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <div>
+                <h2 style="margin: 0; font-weight: 800;" class="auto-trans" data-ar="سجل العمليات والتقارير">سجل العمليات والتقارير</h2>
+                <p style="margin: 5px 0 0; opacity: 0.8;" class="auto-trans" data-ar="إدارة البلاغات الحقيقية وتحديث حالاتها من المستودع">إدارة البلاغات الحقيقية وتحديث حالاتها من المستودع</p>
+            </div>
+            <button onclick="document.getElementById('reportModal').style.display='flex'" class="btn-save-update" style="width: auto; padding: 12px 25px; font-size: 15px; background: var(--secondary); color: var(--primary);">
+                <i class="fa-solid fa-file-signature"></i> <span class="auto-trans" data-ar="رفع تقرير إنجاز للرقابة">رفع تقرير إنجاز للرقابة</span>
+            </button>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        {% for msg in messages %}
+        <div style="background: #2ecc71; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center; font-weight: bold;">{{ msg }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="table-container">
+            <h4 style="color: var(--primary); font-weight: 800; margin-bottom: 20px;" class="auto-trans" data-ar="الأغراض المسندة إليك لإدارتها">الأغراض المسندة إليك لإدارتها</h4>
+
+            <div class="tabs">
+                <button class="tab-btn active auto-trans" data-ar="المفقودات" onclick="openTab('lostTab', this)">المفقودات</button>
+                <button class="tab-btn auto-trans" data-ar="المعثورات" onclick="openTab('foundTab', this)">المعثورات</button>
+            </div>
+
+            <div id="lostTab" class="tab-content active">
+                <div class="search-box">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" id="searchLost" placeholder="ابحث في المفقودات..." onkeyup="filterTable('lostTable', 'searchLost')">
+                </div>
+                <table class="admin-table" id="lostTable">
+                    <thead>
+                        <tr>
+                            <th class="auto-trans" data-ar="رقم البلاغ">رقم البلاغ</th>
+                            <th class="auto-trans" data-ar="النوع">النوع</th>
+                            <th class="auto-trans" data-ar="تفاصيل الغرض">تفاصيل الغرض</th>
+                            <th class="auto-trans" data-ar="الموقع">الموقع</th>
+                            <th class="auto-trans" data-ar="الحالة الحالية">الحالة الحالية</th>
+                            <th class="auto-trans" data-ar="الإجراء والتحديث">الإجراء والتحديث</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in lost_items %}
+                        {% set cat_ar = {'Electronics': 'الإلكترونيات', 'Personal Items': 'متعلقات شخصية', 'Documents': 'الوثائق الرسمية', 'Bags': 'الحقائب والأمتعة', 'Others': 'أخرى'}.get(item.category, item.category) %}
+                        {% set loc_ar = {'Passport Control': 'منطقة الجوازات', 'Duty Free': 'السوق الحرة', 'Gate 14': 'بوابة 14', 'Waiting Lounge': 'قاعة الانتظار', 'Security Checkpoint': 'نقطة التفتيش الأمنية', 'Cafeteria': 'الكافتيريا', 'Gate 32': 'بوابة 32', 'Gate 10': 'بوابة 10', 'Gate 5': 'بوابة 5', 'Parking': 'مواقف السيارات', 'Baggage Claim': 'استلام الأمتعة', 'Departure Hall': 'قاعة المغادرين', 'Main Restroom': 'الحمام الرئيسي', 'ATM': 'الصراف الآلي', 'VIP Lounge': 'قاعة رجال الأعمال', 'Inspection Area': 'منطقة التفتيش', 'Terminal 1': 'مبنى الركاب 1', 'Terminal 2': 'مبنى الركاب 2', 'Security': 'التفتيش الأمني'}.get(item.location, item.location) %}
+                        {% set status_ar = {'Searching': 'جاري البحث', 'Found': 'تم العثور (في المستودع)', 'Delivered': 'تم التسليم', 'Stored': 'في المستودع', 'Claimed': 'تم التأكد من المالك'}.get(item.status, item.status) %}
+
+                        <tr>
+                            <td style="font-family: monospace;"><strong>#LST-{{ item.id }}</strong></td>
+                            <td><span class="status-badge auto-trans" style="background:var(--danger);" data-ar="مفقود">مفقود</span></td>
+
+                            <td><strong style="display:block; margin-bottom:4px;" class="auto-trans" data-ar="{{ item.item_name }}">{{ item.item_name }}</strong> <small style="color:gray;"><span class="auto-trans" data-ar="الفئة:">الفئة:</span> <span class="auto-trans" data-ar="{{ cat_ar }}">{{ cat_ar }}</span></small></td>
+
+                            <td><i class="fa-solid fa-location-dot" style="color: var(--secondary);"></i> <span class="auto-trans" data-ar="{{ loc_ar }}">{{ loc_ar }}</span></td>
+                            <td><span class="dyn-status-text auto-trans" data-ar="{{ status_ar }}">{{ status_ar }}</span></td>
+                            <td>
+                                <form action="{{ url_for('update_status', item_type='lost', item_id=item.id) }}" method="POST" style="margin: 0;">
+                                    <select name="newStatus" class="status-update-select" required>
+                                        <option value="" disabled selected class="auto-trans" data-ar="-- تحديث الحالة --">-- تحديث الحالة --</option>
+                                        <option value="Searching" class="auto-trans" data-ar="جاري البحث">جاري البحث</option>
+                                        <option value="Found" class="auto-trans" data-ar="تم العثور (في المستودع)">تم العثور (في المستودع)</option>
+                                        <option value="Delivered" class="auto-trans" data-ar="تم التسليم">تم التسليم</option>
+                                    </select>
+                                    <button type="submit" class="btn-save-update"><i class="fa-solid fa-check"></i> <span class="auto-trans" data-ar="حفظ">حفظ</span></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="foundTab" class="tab-content">
+                <div class="search-box">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" id="searchFound" placeholder="ابحث في المعثورات..." onkeyup="filterTable('foundTable', 'searchFound')">
+                </div>
+                <table class="admin-table" id="foundTable">
+                    <thead>
+                        <tr>
+                            <th class="auto-trans" data-ar="رقم البلاغ">رقم البلاغ</th>
+                            <th class="auto-trans" data-ar="النوع">النوع</th>
+                            <th class="auto-trans" data-ar="تفاصيل الغرض">تفاصيل الغرض</th>
+                            <th class="auto-trans" data-ar="الموقع">الموقع</th>
+                            <th class="auto-trans" data-ar="الحالة الحالية">الحالة الحالية</th>
+                            <th class="auto-trans" data-ar="الإجراء والتحديث">الإجراء والتحديث</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in found_items %}
+                        {% set cat_ar = {'Electronics': 'الإلكترونيات', 'Personal Items': 'متعلقات شخصية', 'Documents': 'الوثائق الرسمية', 'Bags': 'الحقائب والأمتعة', 'Others': 'أخرى'}.get(item.category, item.category) %}
+                        {% set loc_ar = {'Passport Control': 'منطقة الجوازات', 'Duty Free': 'السوق الحرة', 'Gate 14': 'بوابة 14', 'Waiting Lounge': 'قاعة الانتظار', 'Security Checkpoint': 'نقطة التفتيش الأمنية', 'Cafeteria': 'الكافتيريا', 'Gate 32': 'بوابة 32', 'Gate 10': 'بوابة 10', 'Gate 5': 'بوابة 5', 'Parking': 'مواقف السيارات', 'Baggage Claim': 'استلام الأمتعة', 'Departure Hall': 'قاعة المغادرين', 'Main Restroom': 'الحمام الرئيسي', 'ATM': 'الصراف الآلي', 'VIP Lounge': 'قاعة رجال الأعمال', 'Inspection Area': 'منطقة التفتيش', 'Terminal 1': 'مبنى الركاب 1', 'Terminal 2': 'مبنى الركاب 2', 'Security': 'التفتيش الأمني'}.get(item.location, item.location) %}
+                        {% set status_ar = {'Searching': 'جاري البحث', 'Found': 'تم العثور (في المستودع)', 'Delivered': 'تم التسليم', 'Stored': 'في المستودع', 'Claimed': 'تم التأكد من المالك'}.get(item.status, item.status) %}
+
+                        <tr>
+                            <td style="font-family: monospace;"><strong>#FND-{{ item.id }}</strong></td>
+                            <td><span class="status-badge auto-trans" style="background:var(--success);" data-ar="معثور عليه">معثور عليه</span></td>
+
+                            <td><strong style="display:block; margin-bottom:4px;" class="auto-trans" data-ar="{{ item.item_name }}">{{ item.item_name }}</strong> <small style="color:gray;"><span class="auto-trans" data-ar="الفئة:">الفئة:</span> <span class="auto-trans" data-ar="{{ cat_ar }}">{{ cat_ar }}</span></small></td>
+
+                            <td><i class="fa-solid fa-location-dot" style="color: var(--secondary);"></i> <span class="auto-trans" data-ar="{{ loc_ar }}">{{ loc_ar }}</span></td>
+                            <td><span class="dyn-status-text auto-trans" data-ar="{{ status_ar }}">{{ status_ar }}</span></td>
+                            <td>
+                                <form action="{{ url_for('update_status', item_type='found', item_id=item.id) }}" method="POST" style="margin: 0;">
+                                    <select name="newStatus" class="status-update-select" required>
+                                        <option value="" disabled selected class="auto-trans" data-ar="-- تحديث الحالة --">-- تحديث الحالة --</option>
+                                        <option value="Stored" class="auto-trans" data-ar="في المستودع">في المستودع</option>
+                                        <option value="Claimed" class="auto-trans" data-ar="تم التأكد من المالك">تم التأكد من المالك</option>
+                                        <option value="Delivered" class="auto-trans" data-ar="تم التسليم">تم التسليم</option>
+                                    </select>
+                                    <button type="submit" class="btn-save-update"><i class="fa-solid fa-check"></i> <span class="auto-trans" data-ar="حفظ">حفظ</span></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-box">
+            <h3 style="color: var(--primary); margin-bottom: 20px; font-weight: 800; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+                <i class="fa-solid fa-file-shield"></i> <span class="auto-trans" data-ar="نموذج تقرير الإنجاز للرقابة">نموذج تقرير الإنجاز للرقابة</span>
+            </h3>
+            <form action="{{ url_for('submit_performance') }}" method="POST">
+
+                <label class="auto-trans" data-ar="اسم الموظف:">اسم الموظف:</label>
+                <input type="text" name="staff_name" id="staffNameInput" required placeholder="أدخل اسمك هنا...">
+
+                <label class="auto-trans" data-ar="نوع المهمة / الإنجاز:">نوع المهمة / الإنجاز:</label>
+                <select name="task_type" required>
+                    <option value="" disabled selected class="auto-trans" data-ar="-- اختر نوع المهمة --">-- اختر نوع المهمة --</option>
+                    <option value="تأمين مفقودات" class="auto-trans" data-ar="تأمين مفقودات">تأمين مفقودات</option>
+                    <option value="جولة تفتيشية ميدانية" class="auto-trans" data-ar="جولة تفتيشية ميدانية">جولة تفتيشية ميدانية</option>
+                    <option value="تسليم عهدة / غرض" class="auto-trans" data-ar="تسليم عهدة / غرض">تسليم عهدة / غرض</option>
+                    <option value="مهام أخرى" class="auto-trans" data-ar="مهام أخرى">مهام أخرى</option>
+                </select>
+
+                <label class="auto-trans" data-ar="وردية العمل (Shift):">وردية العمل (Shift):</label>
+                <select name="shift" required>
+                    <option value="" disabled selected class="auto-trans" data-ar="-- اختر الوردية --">-- اختر الوردية --</option>
+                    <option value="صباحي (A)" class="auto-trans" data-ar="صباحي (A)">صباحي (A)</option>
+                    <option value="مسائي (B)" class="auto-trans" data-ar="مسائي (B)">مسائي (B)</option>
+                    <option value="ليلي (C)" class="auto-trans" data-ar="ليلي (C)">ليلي (C)</option>
+                </select>
+
+                <label class="auto-trans" data-ar="التفاصيل الدقيقة للإنجاز:">التفاصيل الدقيقة للإنجاز:</label>
+                <textarea name="perf_report" required placeholder="يرجى كتابة التفاصيل بدقة للرقابة والتدقيق (مثال: تم العثور على حقيبة وتسليمها للمستودع رقم 1)..." id="perfTextarea"></textarea>
+
+                <div class="modal-actions">
+                    <button type="submit" class="btn-save-update" style="width: auto; padding: 10px 25px; background: var(--success);"><i class="fa-solid fa-paper-plane"></i> <span class="auto-trans" data-ar="إرسال للتدقيق">إرسال للتدقيق</span></button>
+                    <button type="button" class="btn-cancel" onclick="document.getElementById('reportModal').style.display='none'"><i class="fa-solid fa-times"></i> <span class="auto-trans" data-ar="إلغاء">إلغاء</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/global.js') }}"></script>
+    <script>
+        const localDict = {
+            'الإلكترونيات': 'Electronics', 'متعلقات شخصية': 'Personal Items', 'الوثائق الرسمية': 'Documents', 'الحقائب والأمتعة': 'Bags & Luggage', 'أخرى': 'Others',
+            'منطقة الجوازات': 'Passport Control', 'السوق الحرة': 'Duty Free', 'بوابة 14': 'Gate 14', 'قاعة الانتظار': 'Waiting Lounge',
+            'نقطة التفتيش الأمنية': 'Security Checkpoint', 'الكافتيريا': 'Cafeteria', 'بوابة 32': 'Gate 32', 'بوابة 10': 'Gate 10', 'بوابة 5': 'Gate 5', 'مواقف السيارات': 'Parking', 'استلام الأمتعة': 'Baggage Claim', 'قاعة المغادرين': 'Departure Hall', 'الحمام الرئيسي': 'Main Restroom', 'الصراف الآلي': 'ATM', 'قاعة رجال الأعمال': 'VIP Lounge', 'منطقة التفتيش': 'Inspection Area', 'مبنى الركاب 1': 'Terminal 1', 'مبنى الركاب 2': 'Terminal 2', 'التفتيش الأمني': 'Security Checkpoint',
+
+            'بوابة الموظف': 'Staff Portal', 'الخريطة والإنذارات': 'Map & Alerts', 'سجل العمليات': 'Operations Log', 'الوضع الليلي': 'Dark Mode', 'الوضع النهاري': 'Light Mode', 'تسجيل خروج': 'Logout',
+            'سجل العمليات والتقارير': 'Operations & Reports Log', 'إدارة البلاغات الحقيقية وتحديث حالاتها من المستودع': 'Manage reports and update statuses from storage',
+            'رفع تقرير إنجاز للرقابة': 'Submit Audit Report', 'الأغراض المسندة إليك لإدارتها': 'Items Assigned to You',
+            'المفقودات': 'Lost Items', 'المعثورات': 'Found Items', 'رقم البلاغ': 'Report ID', 'النوع': 'Type', 'تفاصيل الغرض': 'Item Details', 'الموقع': 'Location', 'الحالة الحالية': 'Current Status', 'الإجراء والتحديث': 'Update Action',
+            'مفقود': 'Lost', 'معثور عليه': 'Found', 'الفئة:': 'Category:', 'حفظ': 'Save',
+            '-- تحديث الحالة --': '-- Update Status --', 'جاري البحث': 'Searching', 'تم العثور (في المستودع)': 'Found (In Storage)', 'تم التسليم': 'Delivered', 'في المستودع': 'In Storage', 'تم التأكد من المالك': 'Claimed',
+            'نموذج تقرير الإنجاز للرقابة': 'Audit Performance Report Form', 'اسم الموظف:': 'Employee Name:', 'نوع المهمة / الإنجاز:': 'Task Type:', '-- اختر نوع المهمة --': '-- Select Task Type --',
+            'تأمين مفقودات': 'Securing Lost Items', 'جولة تفتيشية ميدانية': 'Field Inspection Tour', 'تسليم عهدة / غرض': 'Handover Item', 'مهام أخرى': 'Other Tasks',
+            'وردية العمل (Shift):': 'Work Shift:', '-- اختر الوردية --': '-- Select Shift --', 'صباحي (A)': 'Morning (A)', 'مسائي (B)': 'Evening (B)', 'ليلي (C)': 'Night (C)',
+            'التفاصيل الدقيقة للإنجاز:': 'Precise Accomplishment Details:', 'إرسال للتدقيق': 'Submit for Audit', 'إلغاء': 'Cancel',
+
+            'ايفون 13 أحمر': 'Red iPhone 13', 'محفظة جلد بنية': 'Brown Leather Wallet', 'جواز سفر سوري': 'Syrian Passport', 'لابتوب ماك بوك': 'MacBook Laptop', 'ساعة كاسيو': 'Casio Watch', 'حقيبة سفر زرقاء': 'Blue Suitcase', 'نظارات شمسية ريبان': 'Ray-Ban Sunglasses', 'مفاتيح سيارة كيا': 'Kia Car Keys', 'حقيبة يد نسائية سوداء': 'Black Women\'s Handbag', 'تابلت سامسونج': 'Samsung Tablet', 'بطاقة بنك إسلامي': 'Islamic Bank Card', 'شاحن تايب سي': 'Type-C Charger', 'ملف أوراق خضراء': 'Green Documents Folder', 'جاكيت جلد أسود': 'Black Leather Jacket', 'عطر رجالي ديور': 'Dior Men\'s Perfume', 'سماعات جي بي ال': 'JBL Headphones',
+            'ايفون لونه أحمر عليه كفر': 'Red iPhone with Case', 'محفظة رجالية فيها هويات': 'Men\'s Wallet with IDs', 'لابتوب ابل فضي': 'Silver Apple Laptop', 'شنطة سفر لون أزرق': 'Blue Travel Bag', 'مفتاح سيارة مع ميدالية كيا': 'Car Key with Kia Keychain', 'تابلت شاشته كبيرة': 'Large Screen Tablet', 'فيزا كارد بنك إسلامي': 'Islamic Bank Visa Card', 'جاكيت شتوي أسود': 'Black Winter Jacket', 'كيس سوق حرة فيه عطر': 'Duty Free Bag with Perfume', 'جواز سفر مصري': 'Egyptian Passport',
+            'ايفون 14': 'iPhone 14', 'جواز سفر أردني': 'Jordanian Passport', 'حقيبة سفر كبيرة': 'Large Suitcase', 'محفظة رجالية': 'Men\'s Wallet', 'ساعة رولكس تقليد': 'Fake Rolex Watch', 'سماعات سوني': 'Sony Headphones', 'بطاقة بنك عربي': 'Arab Bank Card', 'شاحن لابتوب': 'Laptop Charger', 'مفاتيح منزل': 'House Keys', 'نظارات شمسية': 'Sunglasses', 'حقيبة يد صغيرة': 'Small Handbag', 'ايباد ميني': 'iPad Mini', 'ملف بلاستيكي': 'Plastic Folder', 'قبعة شتوية': 'Winter Hat', 'ميدالية سيارة': 'Car Keychain',
+            'تلفون سامسونج S24': 'Samsung S24 Phone', 'محفظة جلدية': 'Leather Wallet', 'حقيبة ظهر لابتوب': 'Laptop Backpack', 'ساعة ابل ذكية': 'Apple Smartwatch', 'نظارات طبية': 'Prescription Glasses', 'ايباد برو': 'iPad Pro', 'شاحن ايفون': 'iPhone Charger', 'شهادة ميلاد': 'Birth Certificate', 'حقيبة يد نسائية': 'Women\'s Handbag', 'سماعات ايربودز': 'AirPods', 'ملف أوراق رسمية': 'Official Documents Folder', 'جاكيت شتوي': 'Winter Jacket', 'عطر نسائي': 'Women\'s Perfume', 'لابتوب لينوفو': 'Lenovo Laptop', 'محفظة بطاقات': 'Card Holder', 'شنطة أطفال': 'Kids Bag', 'بطاقة أحوال مدنية': 'National ID Card', 'كاميرا كانون': 'Canon Camera'
+        };
+
+        function applyStaffReportsTranslations() {
+            let currentLang = localStorage.getItem('appLang') || 'ar';
+
+            document.querySelectorAll('.auto-trans').forEach(el => {
+                let arText = el.getAttribute('data-ar');
+                if (arText) {
+                    arText = arText.trim();
+                    let enText = localDict[arText] || arText;
+
+                    if (currentLang === 'en') {
+                        if (el.innerHTML.includes(arText)) {
+                            el.innerHTML = el.innerHTML.replace(arText, enText);
+                        }
+                    } else {
+                        if (el.innerHTML.includes(enText)) {
+                            el.innerHTML = el.innerHTML.replace(enText, arText);
+                        }
+                    }
+                }
+            });
+
+            let sLost = document.getElementById('searchLost');
+            let sFound = document.getElementById('searchFound');
+            let tArea = document.getElementById('perfTextarea');
+            let sName = document.getElementById('staffNameInput');
+
+            if (sLost) sLost.placeholder = currentLang === 'en' ? 'Search Lost Items...' : 'ابحث في المفقودات...';
+            if (sFound) sFound.placeholder = currentLang === 'en' ? 'Search Found Items...' : 'ابحث في المعثورات...';
+            if (tArea) tArea.placeholder = currentLang === 'en' ? 'Please write details precisely for auditing...' : 'يرجى كتابة التفاصيل بدقة للرقابة والتدقيق (مثال: تم العثور على حقيبة وتسليمها للمستودع رقم 1)...';
+            if (sName) sName.placeholder = currentLang === 'en' ? 'Enter your name here...' : 'أدخل اسمك هنا...';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyStaffReportsTranslations();
+            const observer = new MutationObserver(applyStaffReportsTranslations);
+            observer.observe(document.body, { attributes: true, attributeFilter: ['data-lang'] });
+        });
+
+        applyStaffReportsTranslations();
+
+        function openTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function filterTable(tableId, inputId) {
+            let input = document.getElementById(inputId);
+            let filter = input.value.toLowerCase();
+            let tbody = document.querySelector("#" + tableId + " tbody");
+            let tr = tbody.getElementsByTagName("tr");
+
+            for (let i = 0; i < tr.length; i++) {
+                let rowText = tr[i].textContent || tr[i].innerText;
+                tr[i].style.display = rowText.toLowerCase().indexOf(filter) > -1 ? "" : "none";
+            }
+        }
+    </script>
+</body>
+</html>

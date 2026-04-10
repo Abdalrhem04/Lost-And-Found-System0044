@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Lost Reports</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global.css') }}">
+    <style>
+        .table-container {
+            background: var(--white, #ffffff);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            overflow-x: auto;
+            margin-top: 15px;
+            border: 1px solid #f0f0f0;
+        }
+
+        .table-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .table-title {
+            color: var(--dark, #2c3e50);
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .search-box {
+            position: relative;
+            max-width: 300px;
+            width: 100%;
+        }
+
+            .search-box input {
+                width: 100%;
+                padding: 10px 35px 10px 15px;
+                border: 1px solid #ccc;
+                border-radius: 8px;
+                font-family: inherit;
+                font-size: 14px;
+                outline: none;
+                transition: 0.3s;
+            }
+
+                .search-box input:focus {
+                    border-color: #f39c12;
+                    box-shadow: 0 0 5px rgba(243, 156, 18, 0.2);
+                }
+
+            .search-box i {
+                position: absolute;
+                right: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #7f8c8d;
+            }
+
+        body[data-lang="en"] .search-box input {
+            padding: 10px 15px 10px 35px;
+        }
+
+        body[data-lang="en"] .search-box i {
+            right: auto;
+            left: 12px;
+        }
+
+        .btn-export {
+            background-color: #217346;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+            .btn-export:hover {
+                background-color: #1e5a37;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 10px rgba(33, 115, 70, 0.3);
+            }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            text-align: right;
+            min-width: 1000px;
+        }
+
+        body[data-lang="en"] .admin-table {
+            text-align: left;
+        }
+
+        .admin-table th {
+            background-color: var(--dark, #2c3e50);
+            color: white;
+            padding: 15px 20px;
+            font-size: 14px;
+            white-space: nowrap;
+            font-weight: 700;
+            border-bottom: 3px solid #f39c12;
+        }
+
+            .admin-table th:first-child {
+                border-top-right-radius: 10px;
+            }
+
+            .admin-table th:last-child {
+                border-top-left-radius: 10px;
+            }
+
+        body[data-lang="en"] .admin-table th:first-child {
+            border-top-right-radius: 0;
+            border-top-left-radius: 10px;
+        }
+
+        body[data-lang="en"] .admin-table th:last-child {
+            border-top-left-radius: 0;
+            border-top-right-radius: 10px;
+        }
+
+        .admin-table td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+            color: var(--dark, #2c3e50);
+            vertical-align: middle;
+            transition: 0.2s;
+        }
+
+        .admin-table tr:hover td {
+            background-color: #f8fbfd;
+        }
+
+        .sub-text {
+            font-size: 12px;
+            color: gray;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 800;
+            color: white;
+            white-space: nowrap;
+            display: inline-block;
+            text-align: center;
+            min-width: 110px;
+        }
+
+        .status-lost {
+            background-color: rgba(243, 156, 18, 0.15);
+            color: var(--danger, #e74c3c);
+            border: 1px solid var(--danger, #e74c3c);
+        }
+
+        .status-claimed {
+            border-color: #3498db;
+            color: #3498db;
+            background-color: rgba(52, 152, 219, 0.15);
+        }
+
+        .delivery-done {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .delivery-not {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn-icon {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            padding: 0;
+        }
+
+        .btn-view {
+            background-color: #3498db;
+        }
+
+        .btn-edit {
+            background-color: #f39c12;
+        }
+
+        .btn-icon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 99999;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-box {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-align: right;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        body[data-lang="en"] .modal-box {
+            text-align: left;
+        }
+
+        .item-image-preview {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            background: #f8f9fa;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: var(--danger, #e74c3c);
+        }
+
+        .detail-value {
+            color: var(--dark, #2c3e50);
+            word-break: break-word;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+
+        .btn-save {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        .btn-cancel {
+            background-color: var(--dark, #2c3e50);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        select.edit-select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-family: inherit;
+            margin-top: 10px;
+        }
+
+        body.dark-mode .table-container {
+            background-color: #1A2235;
+            border: 1px solid #2C3E50;
+        }
+
+        body.dark-mode .table-container,
+        body.dark-mode .table-title,
+        body.dark-mode .admin-table th,
+        body.dark-mode .admin-table td,
+        body.dark-mode .admin-table td strong,
+        body.dark-mode .sub-text,
+        body.dark-mode .modal-box,
+        body.dark-mode .detail-label,
+        body.dark-mode .detail-value,
+        body.dark-mode h2,
+        body.dark-mode h3,
+        body.dark-mode p {
+            color: #FFFFFF !important;
+        }
+
+        body.dark-mode .status-claimed {
+            border-color: #60a5fa;
+            color: #60a5fa;
+            background-color: rgba(96, 165, 250, 0.15);
+        }
+
+        body.dark-mode .admin-table td {
+            border-bottom-color: #2C3E50;
+        }
+
+        body.dark-mode .admin-table tr:hover td {
+            background-color: #232d42;
+        }
+
+        body.dark-mode .search-box input {
+            background: #121620;
+            color: #E2E8F0;
+            border-color: #34495e;
+        }
+
+        body.dark-mode .modal-box {
+            background-color: #1A2235;
+        }
+
+        body.dark-mode .detail-row {
+            border-bottom-color: #2C3E50;
+        }
+
+        body.dark-mode select.edit-select {
+            background: #121620;
+            color: white;
+            border-color: #34495e;
+        }
+    </style>
+</head>
+<body data-lang="ar">
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" onerror="this.onerror=null; this.src='https://i.postimg.cc/MTQwFp6T/Whats-App-Image-2026-03-06-at-1-02-33-AM.jpg';" alt="Logo" class="logo-img">
+            <h2>Lost & Found<br><span style="font-size: 13px; color: white; font-weight:500;">Management System</span></h2>
+        </div>
+        <ul>
+            <li><a href="{{ url_for('admin_dashboard') }}" data-i18n="nav_dash"><i class="fa-solid fa-chart-pie"></i> لوحة القيادة</a></li>
+            <li><a href="{{ url_for('lost_reports_admin') }}" class="active" data-i18n="nav_lost"><i class="fa-solid fa-box-open"></i> المفقودات</a></li>
+            <li><a href="{{ url_for('found_reports_admin') }}" data-i18n="nav_found"><i class="fa-solid fa-warehouse"></i> المعثورات</a></li>
+            <li><a href="{{ url_for('matches') }}" data-i18n="nav_matches"><i class="fa-solid fa-robot"></i> المطابقات</a></li>
+            <li><a href="{{ url_for('staff_manage') }}" data-i18n="nav_staff"><i class="fa-solid fa-users-gear"></i> إدارة الموظفين</a></li>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+            <li><a href="#" id="themeToggle" class="theme-toggle"><i class="fa-solid fa-moon"></i> الوضع الليلي</a></li>
+            <li><a href="#" id="langToggle" class="lang-toggle"><i class="fa-solid fa-globe"></i> English</a></li>
+            <li><a href="{{ url_for('logout') }}" style="color: #ff7675;"><i class="fa-solid fa-arrow-right-from-bracket"></i> <span data-i18n="btn_logout">تسجيل خروج</span></a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <header class="admin-header">
+            <div>
+                <h2><i class="fa-solid fa-heart-crack" style="color: var(--danger, #e74c3c);"></i> <span class="auto-trans" data-ar="إدارة المفقودات">إدارة المفقودات</span></h2>
+                <p class="auto-trans" data-ar="تتبع عمليات البحث وتسليم الأغراض المفقودة لأصحابها">تتبع عمليات البحث وتسليم الأغراض المفقودة لأصحابها</p>
+            </div>
+        </header>
+
+        <div class="table-container">
+            <div class="table-header-bar">
+                <h4 class="table-title auto-trans" data-ar="سجل المفقودات الحالي">سجل المفقودات الحالي</h4>
+                <div class="header-actions">
+                    <div class="search-box">
+                        <i class="fa-solid fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="ابحث بالاسم، الغرض، أو رقم البلاغ..." onkeyup="filterTable()">
+                    </div>
+                    <button class="btn-export" onclick="exportTableToExcel('lostTable', 'Lost_Reports')">
+                        <i class="fa-solid fa-file-excel"></i> <span class="auto-trans" data-ar="تصدير إلى Excel">تصدير إلى Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <table class="admin-table" id="lostTable">
+                <thead>
+                    <tr>
+                        <th class="auto-trans" data-ar="رقم البلاغ">رقم البلاغ</th>
+                        <th class="auto-trans" data-ar="صاحب البلاغ">صاحب البلاغ</th>
+                        <th class="auto-trans" data-ar="الغرض المفقود">الغرض المفقود</th>
+                        <th class="auto-trans" data-ar="المكان والتاريخ">المكان والتاريخ</th>
+                        <th class="auto-trans" data-ar="حالة البحث">حالة البحث</th>
+                        <th class="auto-trans" data-ar="حالة التسليم">حالة التسليم</th>
+                        <th class="no-export auto-trans" data-ar="الإجراءات">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td><strong>#LST-{{ item.id }}</strong></td>
+                        <td style="font-weight: bold;"><span class="auto-trans" data-ar="{{ item.reporter_name }}">{{ item.reporter_name }}</span></td>
+                        <td><span class="auto-trans" data-ar="{{ item.item_name }}">{{ item.item_name }}</span><br><span class="sub-text auto-trans" data-ar="{{ item.category }}">{{ item.category }}</span></td>
+                        <td><span class="auto-trans" data-ar="{{ item.location }}">{{ item.location }}</span><br><span class="sub-text auto-trans" data-ar="{{ item.date_lost }}">{{ item.date_lost }}</span></td>
+                        <td>
+                            {% if item.status == 'Searching' %}
+                            <span class="status-badge status-lost"><i class="fa-solid fa-magnifying-glass"></i> <span class="auto-trans" data-ar="قيد البحث">قيد البحث</span></span>
+                            {% else %}
+                            <span class="status-badge status-claimed"><i class="fa-solid fa-check-double"></i> <span class="auto-trans" data-ar="تم التأكد من المالك">تم التأكد من المالك</span></span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.status == 'Delivered' %}
+                            <span class="status-badge delivery-done"><i class="fa-solid fa-handshake"></i> <span class="auto-trans" data-ar="تم التسليم">تم التسليم</span></span>
+                            {% else %}
+                            <span class="status-badge delivery-not"><i class="fa-solid fa-box"></i> <span class="auto-trans" data-ar="في المستودع">في المستودع</span></span>
+                            {% endif %}
+                        </td>
+                        <td class="no-export">
+                            <div class="action-btns">
+                                <button type="button" class="btn-icon btn-view" onclick="openViewModal('{{ item.item_name }}', '{{ item.category }}', '{{ item.color }}', '{{ item.location }}', '{{ item.date_lost }}', '{{ item.description|replace('\n', ' ')|replace('\r', '') }}', '{{ item.reporter_name }}', '{{ item.image_file }}')"><i class="fa-solid fa-eye"></i></button>
+                                <button type="button" class="btn-icon btn-edit" onclick="openEditModal({{ item.id }}, '{{ item.status }}')"><i class="fa-solid fa-pen-to-square"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 30px; font-weight: bold; color: gray;" class="auto-trans" data-ar="لا توجد بلاغات مفقودات حالياً.">
+                            لا توجد بلاغات مفقودات حالياً.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal-box">
+            <h3 style="color: var(--danger, #e74c3c); margin-bottom: 15px;"><i class="fa-solid fa-circle-info"></i> <span class="auto-trans" data-ar="تفاصيل المفقود">تفاصيل المفقود</span></h3>
+            <img id="viewImage" src="" alt="صورة الغرض" class="item-image-preview" onerror="this.src='{{ url_for('static', filename='uploads/default.jpg') }}'">
+
+            <div class="detail-row"><span class="detail-label auto-trans" data-ar="اسم الغرض:">اسم الغرض:</span><span class="detail-value auto-trans" id="viewName" data-ar=""></span></div>
+            <div class="detail-row"><span class="detail-label auto-trans" data-ar="الفئة:">الفئة:</span><span class="detail-value auto-trans" id="viewCategory" data-ar=""></span></div>
+            <div class="detail-row"><span class="detail-label auto-trans" data-ar="اللون:">اللون:</span><span class="detail-value auto-trans" id="viewColor" data-ar=""></span></div>
+            <div class="detail-row"><span class="detail-label auto-trans" data-ar="مكان الفقدان:">مكان الفقدان:</span><span class="detail-value auto-trans" id="viewLocation" data-ar=""></span></div>
+            <div class="detail-row"><span class="detail-label auto-trans" data-ar="تاريخ الفقدان:">تاريخ الفقدان:</span><span class="detail-value auto-trans" id="viewDate" data-ar=""></span></div>
+            <div class="detail-row"><span class="detail-label auto-trans" data-ar="اسم المُبلِغ:">اسم المُبلِغ:</span><span class="detail-value auto-trans" id="viewFinder" data-ar=""></span></div>
+            <div style="margin-top: 15px;">
+                <span class="detail-label auto-trans" data-ar="الوصف الإضافي:">الوصف الإضافي:</span>
+                <p class="detail-value auto-trans" id="viewDesc" data-ar="" style="margin-top: 5px; font-size: 13px; line-height: 1.5;"></p>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="document.getElementById('viewModal').style.display='none'"><i class="fa-solid fa-times"></i> <span class="auto-trans" data-ar="إغلاق">إغلاق</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-box">
+            <h3 style="color: #f39c12; margin-bottom: 15px;"><i class="fa-solid fa-pen-to-square"></i> <span class="auto-trans" data-ar="تعديل حالة المفقود">تعديل حالة المفقود</span></h3>
+            <form id="editForm" method="POST">
+                <label style="font-weight: bold; color: var(--danger, #e74c3c);" class="auto-trans" data-ar="حالة البحث والتسليم">حالة البحث والتسليم</label>
+                <select name="newStatus" id="editStatus" required class="edit-select" oninvalid="this.setCustomValidity(document.body.getAttribute('data-lang') === 'en' ? 'Please fill out this field' : 'يرجى ملء هذا الحقل')" oninput="this.setCustomValidity('')">
+                    <option value="Searching" class="auto-trans" data-ar="قيد البحث">قيد البحث</option>
+                    <option value="Claimed" class="auto-trans" data-ar="تم التأكد من المالك (بانتظار التسليم)">تم التأكد من المالك (بانتظار التسليم)</option>
+                    <option value="Delivered" class="auto-trans" data-ar="تم التسليم للمالك">تم التسليم للمالك</option>
+                </select>
+
+                <div class="modal-actions">
+                    <button type="submit" class="btn-save"><i class="fa-solid fa-check"></i> <span class="auto-trans" data-ar="حفظ التعديل">حفظ التعديل</span></button>
+                    <button type="button" class="btn-cancel" onclick="document.getElementById('editModal').style.display='none'"><i class="fa-solid fa-times"></i> <span class="auto-trans" data-ar="إلغاء">إلغاء</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/global.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/lost_reports_admin.js') }}"></script>
+
+    <script>
+        function updatePlaceholderLanguage() {
+            const searchInput = document.getElementById('searchInput');
+            if (document.body.getAttribute('data-lang') === 'en') {
+                searchInput.placeholder = 'Search by name, item, or report ID...';
+            } else {
+                searchInput.placeholder = 'ابحث بالاسم، الغرض، أو رقم البلاغ...';
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", updatePlaceholderLanguage);
+
+        const observer = new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                if (mutation.attributeName === "data-lang") {
+                    updatePlaceholderLanguage();
+                }
+            });
+        });
+
+        observer.observe(document.body, { attributes: true });
+
+        function filterTable() {
+            let input = document.getElementById("searchInput");
+            let filter = input.value.toLowerCase();
+            let tbody = document.querySelector("#lostTable tbody");
+            let tr = tbody.getElementsByTagName("tr");
+
+            for (let i = 0; i < tr.length; i++) {
+                if (tr[i].querySelector("td[colspan]")) continue;
+                let rowText = tr[i].textContent || tr[i].innerText;
+                if (rowText.toLowerCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+
+        function exportTableToExcel(tableID, filename = '') {
+            var table = document.getElementById(tableID);
+            var clonedTable = table.cloneNode(true);
+
+            var elementsToRemove = clonedTable.querySelectorAll('.no-export');
+            elementsToRemove.forEach(function (el) { el.parentNode.removeChild(el); });
+
+            var rows = clonedTable.querySelectorAll('tr');
+            rows.forEach(row => {
+                if (row.style.display === 'none') {
+                    row.parentNode.removeChild(row);
+                }
+            });
+
+            var html = `
+                                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                                <head>
+                                    <meta charset="utf-8">
+                                    <style>
+                                        table { border-collapse: collapse; width: 100%; }
+                                        th, td { border: 1px solid black; text-align: center; padding: 8px; }
+                                        th { background-color: #2C3E50; color: white; font-weight: bold; }
+                                    </style>
+                                </head>
+                                <body>
+                                    <table>${clonedTable.innerHTML}</table>
+                                </body>
+                                </html>`;
+
+            var blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel' });
+            var url = URL.createObjectURL(blob);
+            var downloadLink = document.createElement("a");
+
+            filename = filename ? filename + '.xls' : 'Lost_Reports.xls';
+            downloadLink.href = url;
+            downloadLink.download = filename;
+
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+        function openViewModal(name, category, color, loc, date, desc, reporter, image) {
+            let nameEl = document.getElementById('viewName');
+            nameEl.setAttribute('data-ar', name);
+            nameEl.innerText = name;
+
+            let catEl = document.getElementById('viewCategory');
+            catEl.setAttribute('data-ar', category);
+            catEl.innerText = category;
+
+            let colorEl = document.getElementById('viewColor');
+            colorEl.setAttribute('data-ar', color);
+            colorEl.innerText = color;
+
+            let locEl = document.getElementById('viewLocation');
+            locEl.setAttribute('data-ar', loc);
+            locEl.innerText = loc;
+
+            let dateEl = document.getElementById('viewDate');
+            dateEl.setAttribute('data-ar', date);
+            dateEl.innerText = date;
+
+            let descVal = desc || 'لا يوجد وصف إضافي';
+            let descEl = document.getElementById('viewDesc');
+            descEl.setAttribute('data-ar', descVal);
+            descEl.innerText = descVal;
+
+            let repEl = document.getElementById('viewFinder');
+            repEl.setAttribute('data-ar', reporter);
+            repEl.innerText = reporter;
+
+            let imgElement = document.getElementById('viewImage');
+            if (image && image !== 'default.jpg') {
+                imgElement.src = "/static/uploads/" + image;
+                imgElement.style.display = 'block';
+            } else {
+                imgElement.style.display = 'none';
+            }
+
+            if (typeof window.applyCurrentLanguage === 'function') {
+                window.applyCurrentLanguage();
+            }
+
+            document.getElementById('viewModal').style.display = 'flex';
+        }
+
+        function openEditModal(id, currentStatus) {
+            document.getElementById('editForm').action = '/update_status/lost/' + id;
+
+            let select = document.getElementById('editStatus');
+            if (currentStatus === 'Searching') select.value = 'Searching';
+            else if (currentStatus === 'Delivered') select.value = 'Delivered';
+            else select.value = 'Claimed';
+
+            document.getElementById('editModal').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
